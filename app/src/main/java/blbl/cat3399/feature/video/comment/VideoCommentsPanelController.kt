@@ -15,6 +15,7 @@ import blbl.cat3399.core.note.NoteImageRepository
 import blbl.cat3399.core.ui.AppToast
 import blbl.cat3399.core.ui.DpadGridController
 import blbl.cat3399.core.ui.postIfAlive
+import blbl.cat3399.core.ui.popup.AppPopup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -189,6 +190,7 @@ internal class VideoCommentsPanelController(
             VideoCommentsAdapter(
                 expandedRpids = expandedRpids,
                 onClick = { item -> onRootCommentClick(item) },
+                onReplyClick = { item -> onRootReplyClick(item) },
                 onTouchClick = { item -> onRootCommentTouchClick(item) },
                 onPictureClick = { item, index -> openItemPictures(item, index, requireThreadVisible = false) },
                 onLongClick = { item -> onRootCommentLongClick(item) },
@@ -217,6 +219,7 @@ internal class VideoCommentsPanelController(
             VideoCommentsAdapter(
                 expandedRpids = expandedRpids,
                 onClick = { item -> onThreadCommentClick(item) },
+                onReplyClick = { item -> onRootReplyClick(item) },
                 onPictureClick = { item, index -> openItemPictures(item, index, requireThreadVisible = true) },
             )
         views.thread.adapter = threadAdapter
@@ -325,18 +328,25 @@ internal class VideoCommentsPanelController(
         openThread(rootRpid = item.rpid)
     }
 
+    private fun onRootReplyClick(item: VideoCommentItem) {
+        if (!isActive() || isThreadVisible() || !item.canOpenThread || item.replyCount <= 0) return
+        openThread(rootRpid = item.rpid)
+    }
+
     private fun onRootCommentLongClick(item: VideoCommentItem): Boolean {
         if (!isActive() || isThreadVisible()) return false
+        if (!item.canOpenThread || item.replyCount <= 0) return false
 
-        val hasPictures = item.pictures.isNotEmpty() || item.noteCvid > 0L
-        if (!hasPictures) return false
-
-        if (item.replyCount <= 0) {
-            AppToast.show(context, context.getString(R.string.player_comment_thread_empty))
-            return true
-        }
-        openThread(rootRpid = item.rpid)
-        return true
+        return AppPopup.singleChoice(
+            context = context,
+            title = "评论操作",
+            items = listOf("查所有评论"),
+            checkedIndex = 0,
+        ) { _, _ ->
+            if (isActive() && !isThreadVisible()) {
+                openThread(rootRpid = item.rpid)
+            }
+        } != null
     }
 
     private fun onThreadCommentClick(item: VideoCommentItem) {

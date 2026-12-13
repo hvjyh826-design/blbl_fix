@@ -22,6 +22,7 @@ import blbl.cat3399.databinding.ItemPlayerCommentBinding
 internal class VideoCommentsAdapter(
     private val expandedRpids: MutableSet<Long>,
     private val onClick: (VideoCommentItem) -> Unit,
+    private val onReplyClick: (VideoCommentItem) -> Unit,
     private val onTouchClick: (VideoCommentItem) -> Unit = {},
     private val onPictureClick: (VideoCommentItem, Int) -> Unit,
     private val onLongClick: (VideoCommentItem) -> Boolean = { false },
@@ -91,6 +92,7 @@ internal class VideoCommentsAdapter(
                 notifyItemChanged(pos)
             },
             onClick = onClick,
+            onReplyClick = onReplyClick,
             onTouchClick = onTouchClick,
             onPictureClick = onPictureClick,
             onLongClick = onLongClick,
@@ -118,6 +120,7 @@ internal class VideoCommentsAdapter(
             isExpanded: Boolean,
             onExpand: (Long) -> Unit,
             onClick: (VideoCommentItem) -> Unit,
+            onReplyClick: (VideoCommentItem) -> Unit,
             onTouchClick: (VideoCommentItem) -> Unit,
             onPictureClick: (VideoCommentItem, Int) -> Unit,
             onLongClick: (VideoCommentItem) -> Boolean,
@@ -170,19 +173,15 @@ internal class VideoCommentsAdapter(
 
             if (item.canOpenThread && item.replyCount > 0) {
                 val rc = Format.count(item.replyCount.toLong())
-                val hasPictures = item.pictures.isNotEmpty() || item.noteCvid > 0L
-                binding.tvReply.text =
-                    if (hasPictures) {
-                        "长按查看全部 $rc 条回复"
-                    } else {
-                        "查看全部 $rc 条回复"
-                    }
+                binding.tvReply.text = "查看全部 $rc 条回复"
                 binding.tvReply.visibility = View.VISIBLE
                 binding.rowMeta.visibility = View.VISIBLE
+                binding.tvReply.setOnClickListener { onReplyClick(item) }
             } else {
                 binding.tvReply.text = ""
                 binding.tvReply.visibility = View.GONE
                 binding.rowMeta.visibility = View.GONE
+                binding.tvReply.setOnClickListener(null)
             }
 
             ImageLoader.loadInto(binding.ivAvatar, ImageUrl.avatar(item.avatarUrl))
