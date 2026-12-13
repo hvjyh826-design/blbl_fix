@@ -64,7 +64,7 @@ object ImageLoader {
         val job = scope.launch {
             try {
                 val bytes = withContext(Dispatchers.IO) { BiliClient.getBytes(normalized) }
-                val bmp = withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+                val bmp = withContext(Dispatchers.Default) { decodeBitmap(bytes, view) }
                 if (bmp != null) {
                     cache.put(normalized, bmp)
                     if ((view.getTag(R.id.tag_image_loader_url) as? String) == normalized) {
@@ -94,6 +94,30 @@ object ImageLoader {
                 host == "bilivideo.cn" ||
                 host.endsWith(".bilivideo.cn")
         return if (isBiliCdn) raw.replaceFirst("http://", "https://") else raw
+    }
+
+    private fun decodeBitmap(bytes: ByteArray, view: ImageView): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        val metrics = view.resources.displayMetrics
+        val targetWidth = (view.width.takeIf { it > 0 } ?: metrics.widthPixels).coerceAtLeast(1) * 2
+        val targetHeight = (view.height.takeIf { it > 0 } ?: metrics.heightPixels).coerceAtLeast(1) * 2
+        var sampleSize = 1
+        while (
+            bounds.outWidth / (sampleSize * 2) >= targetWidth ||
+            bounds.outHeight / (sampleSize * 2) >= targetHeight
+        ) {
+            sampleSize *= 2
+        }
+
+        return BitmapFactory.decodeByteArray(
+            bytes,
+            0,
+            bytes.size,
+            BitmapFactory.Options().apply { inSampleSize = sampleSize },
+        )
     }
 
     private fun maxCacheBytes(): Int {

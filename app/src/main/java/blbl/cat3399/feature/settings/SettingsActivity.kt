@@ -100,18 +100,18 @@ class SettingsActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        renderer.ensureInitialFocus()
+        if (this::renderer.isInitialized) renderer.ensureInitialFocus()
     }
 
     override fun onDestroy() {
-        renderer.uninstallFocusListener()
+        if (this::renderer.isInitialized) renderer.uninstallFocusListener()
         super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) Immersive.apply(this, BiliClient.prefs.fullscreenEnabled)
-        if (hasFocus) renderer.restorePendingFocus()
+        if (hasFocus && this::renderer.isInitialized) renderer.restorePendingFocus()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
